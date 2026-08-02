@@ -1,20 +1,57 @@
-import { Button } from "@/components/ui/button"
+import { Routes, Route, Navigate, Outlet } from "react-router-dom"
+import { useAuthStore } from "@/store/authStore"
+import { AppLayout } from "@/components/custom/AppLayout"
+import { ProtectedRoute } from "@/components/custom/ProtectedRoute"
 
-export function App() {
+// Pages
+import LoginPageWrapper from "@/pages/LoginPage"
+import RegisterPageWrapper from "@/pages/RegisterPage"
+import { DashboardPage } from "@/pages/DashboardPage"
+import { RiskMapPage } from "@/pages/RiskMapPage"
+import { AlertsPage } from "@/pages/Alerts"
+import { SheltersPage } from "@/pages/Shelters"
+import { ReportsPage } from "@/pages/Reports"
+import { EvacuationPage } from "@/pages/Evacuation"
+import { ResourcesPage } from "@/pages/Resources"
+import { ChatPage } from "@/pages/Chat"
+import { ProfilePage } from "@/pages/Profile"
+import UserResourcesPage from "./pages/UserResourcePage"
+import UserDashboard from "./pages/UserDashbaord"
+
+function App() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/login" element={<LoginPageWrapper />} />
+      <Route path="/register" element={<RegisterPageWrapper />} />
+
+      {/* Protected Routes - with AppLayout */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout>
+              <Outlet />
+            </AppLayout>
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<UserDashboard />} />
+        <Route path="/risk-map" element={<RiskMapPage />} />
+        <Route path="/admin-dashbaord" element={<DashboardPage />} />
+        <Route path="/user-resources" element={<UserResourcesPage />} />
+        <Route path="/alerts" element={<AlertsPage />} />
+        <Route path="/shelters" element={<SheltersPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/evacuation" element={<EvacuationPage />} />
+        <Route path="/resources" element={<ResourcesPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+
+      {/* Catch all - redirect to dashboard */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
   )
 }
 
