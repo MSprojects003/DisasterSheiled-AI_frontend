@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -31,10 +32,12 @@ import {
   User,
   Settings,
   LogOut,
-  Shield,
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { useAuth } from "@/hooks/useAuth"
+import { useTheme } from "@/components/theme-provider"
+import whiteLogo from "@/assets/logo/white_logo.png"
+import blackLogo from "@/assets/logo/black_logo.png"
 import { Header } from "./Header"
 
 interface NavigationItem {
@@ -68,6 +71,17 @@ function getUserInitials(name: string): string {
 export function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation()
   const { user, logout } = useAuth()
+  const { theme } = useTheme()
+
+  const resolvedTheme =
+    theme === "system"
+      ? typeof window !== "undefined" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : theme
+
+  const logoSrc = resolvedTheme === "dark" ? whiteLogo : blackLogo
 
   const currentPage =
     navigationItems.find((item) => item.href === location.pathname)?.title ??
@@ -77,19 +91,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-svh w-full">
         <Sidebar className="border-r">
-          <SidebarHeader className="border-b px-4 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-                <Shield className="size-5" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-base font-semibold">Disaster-Shield AI</span>
-                <span className="text-xs text-muted-foreground">
-                  Multi-Agent Disaster Management
-                </span>
-              </div>
-            </div>
-          </SidebarHeader>
+      <SidebarHeader className="border-b px-4 py-6">
+  <div className="flex items-center justify-center w-full">
+    <img
+      src={logoSrc}
+      alt="Disaster Shield AI logo"
+      className="h-10 w-auto max-w-full "
+    />
+  </div>
+</SidebarHeader>
 
           <SidebarContent className="px-2 py-3">
             <SidebarMenu>
@@ -98,17 +108,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
-                      asChild
+                      render={
+                        <Link to={item.href} className="flex w-full items-center gap-3" />
+                      }
                       className={`w-full ${
                         isActive
                           ? "bg-primary text-primary-foreground hover:bg-primary/90"
                           : "hover:bg-accent"
                       }`}
                     >
-                      <Link to={item.href} className="flex w-full items-center gap-3">
-                        <item.icon className="size-4 shrink-0" />
-                        <span className="truncate">{item.title}</span>
-                      </Link>
+                      <item.icon className="size-4 shrink-0" />
+                      <span className="truncate">{item.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )
@@ -138,20 +148,22 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" className="flex items-center">
-                    <User className="mr-2 size-4" />
-                    Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/profile" className="flex items-center">
-                    <Settings className="mr-2 size-4" />
-                    Settings
-                  </Link>
-                </DropdownMenuItem>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile" className="flex items-center">
+                      <User className="mr-2 size-4" />
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile" className="flex items-center">
+                      <Settings className="mr-2 size-4" />
+                      Settings
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="text-destructive">
                   <LogOut className="mr-2 size-4" />

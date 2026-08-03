@@ -1,8 +1,9 @@
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Link } from "react-router-dom"
-import { Loader2, Shield } from "lucide-react"
+import { Loader2, Eye, EyeOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,7 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useAuth } from "@/hooks/useAuth"
+import { useTheme } from "@/components/theme-provider"
 import { useToast } from "@/hooks/useToast"
+import whiteLogo from "@/assets/logo/white_logo.png"
+import blackLogo from "@/assets/logo/black_logo.png"
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -26,7 +30,20 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 export function LoginForm() {
   const { login, isLoading } = useAuth()
+  const { theme } = useTheme()
   const toast = useToast()
+  const [showPassword, setShowPassword] = useState(false)
+
+  const resolvedTheme =
+    theme === "system"
+      ? typeof window !== "undefined" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : theme
+
+  const logoSrc = resolvedTheme === "dark" ? whiteLogo : blackLogo
+
   const {
     register,
     handleSubmit,
@@ -47,44 +64,82 @@ export function LoginForm() {
 
   return (
     <Card className="w-full max-w-md border-0 shadow-xl ring-1 ring-border/50">
-      <CardHeader className="space-y-4 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
-          <Shield className="size-7" />
+      <CardHeader className="space-y-6 pb-2 pt-8 text-center">
+        <div className="mx-auto flex h-10 w-16 items-center justify-center">
+          <img
+            src={logoSrc}
+            alt="Disaster Shield AI logo"
+            className="h-auto w-auto scale-200"
+          />
         </div>
-        <div>
-          <CardTitle className="text-2xl">Disaster-Shield AI</CardTitle>
-          <CardDescription>Sign in to access the disaster management dashboard</CardDescription>
+        <div className="space-y-1.5">
+          
+          <CardDescription className="text-sm text-muted-foreground">
+            Sign in to access the disaster management dashboard
+          </CardDescription>
         </div>
       </CardHeader>
+
       <form onSubmit={handleSubmit(onSubmit)}>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+        <CardContent className="px-8 pt-6">
+          <div className="mb-5 space-y-2">
+            <Label htmlFor="email" className="text-sm font-medium">
+              Email
+            </Label>
             <Input
               id="email"
               type="email"
               placeholder="operator@shield.ai"
+              className="h-11"
               {...register("email")}
             />
             {errors.email && (
               <p className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
+
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              {...register("password")}
-            />
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password" className="text-sm font-medium">
+                Password
+              </Label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="••••••••"
+                className="h-11 pr-10"
+                {...register("password")}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-0 top-0 flex h-11 w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                tabIndex={-1}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </button>
+            </div>
             {errors.password && (
               <p className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-4">
-          <Button type="submit" className="w-full" disabled={isLoading}>
+
+        <CardFooter className="flex flex-col gap-5 px-8 pb-8 pt-6">
+          <Button type="submit" className="h-11 w-full text-sm font-medium" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />

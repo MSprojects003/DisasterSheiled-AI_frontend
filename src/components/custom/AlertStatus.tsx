@@ -4,7 +4,7 @@ import { useAlert } from '@/context/AlertContext';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Clock, CheckCircle2, AlertCircle, Loader2, RefreshCw, Bell, BellOff } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, RefreshCw, Bell, BellOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function AlertStatus() {
@@ -17,7 +17,6 @@ export function AlertStatus() {
     timeUntilNextRun,
     highRiskDistricts,
     lastAlertResult,
-    sendAlerts,
     runNow,
     startScheduler,
     stopScheduler,

@@ -2,11 +2,10 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Link } from "react-router-dom"
-import { Loader2, Shield } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select } from "@/components/ui/select"
 import {
   Card,
   CardContent,
@@ -17,7 +16,10 @@ import {
 } from "@/components/ui/card"
 import { SRI_LANKA_DISTRICTS } from "@/lib/districts"
 import { useAuth } from "@/hooks/useAuth"
+import { useTheme } from "@/components/theme-provider"
 import { useToast } from "@/hooks/useToast"
+import whiteLogo from "@/assets/logo/white_logo.png"
+import blackLogo from "@/assets/logo/black_logo.png"
 
 const registerSchema = z
   .object({
@@ -37,7 +39,19 @@ type RegisterFormValues = z.infer<typeof registerSchema>
 
 export function RegisterForm() {
   const { register: registerUser, isLoading } = useAuth()
+  const { theme } = useTheme()
   const toast = useToast()
+
+  const resolvedTheme =
+    theme === "system"
+      ? typeof window !== "undefined" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light"
+      : theme
+
+  const logoSrc = resolvedTheme === "dark" ? whiteLogo : blackLogo
+
   const {
     register,
     handleSubmit,
@@ -52,8 +66,8 @@ export function RegisterForm() {
         name: values.name,
         email: values.email,
         password: values.password,
-        phone: values.phone,
-        district: values.district,
+        phone: values.phone ?? "",
+        district: values.district ?? "",
       })
       toast.success("Account created!", "Welcome to Disaster-Shield AI")
     } catch {
@@ -64,8 +78,8 @@ export function RegisterForm() {
   return (
     <Card className="w-full max-w-md border-0 shadow-xl ring-1 ring-border/50">
       <CardHeader className="space-y-4 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg">
-          <Shield className="size-7" />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 shadow-lg">
+          <img src={logoSrc} alt="Disaster Shield AI logo" className="h-10 w-auto" />
         </div>
         <div>
           <CardTitle className="text-2xl">Create Account</CardTitle>
@@ -94,14 +108,18 @@ export function RegisterForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="district">District</Label>
-            <Select id="district" {...register("district")}>
+            <select
+              id="district"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              {...register("district")}
+            >
               <option value="">Select district</option>
               {SRI_LANKA_DISTRICTS.map((d) => (
                 <option key={d.name} value={d.name}>
                   {d.name}
                 </option>
               ))}
-            </Select>
+            </select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>

@@ -28,11 +28,26 @@ export const useScheduler = (
   const isMountedRef = useRef<boolean>(true);
   const callbackRef = useRef(callback);
   const lastRunRef = useRef<Date | null>(null);
+  const isActiveRef = useRef(isActive);
+  const isRunningRef = useRef(isRunning);
+  const nextRunRef = useRef<Date | null>(nextRun);
 
   // Update callback ref when it changes
   useEffect(() => {
     callbackRef.current = callback;
   }, [callback]);
+
+  useEffect(() => {
+    isActiveRef.current = isActive;
+  }, [isActive]);
+
+  useEffect(() => {
+    isRunningRef.current = isRunning;
+  }, [isRunning]);
+
+  useEffect(() => {
+    nextRunRef.current = nextRun;
+  }, [nextRun]);
 
   // ============================================================
   // CORE: Calculate next run time (6 hours from now)
@@ -64,13 +79,14 @@ export const useScheduler = (
   // UPDATE COUNTDOWN DISPLAY
   // ============================================================
   const updateCountdown = useCallback(() => {
-    if (!nextRun) {
+    const next = nextRunRef.current;
+    if (!next) {
       setTimeUntilNextRun(null);
       return;
     }
     
     const now = new Date();
-    const diffMs = nextRun.getTime() - now.getTime();
+    const diffMs = next.getTime() - now.getTime();
     
     if (diffMs <= 0) {
       setTimeUntilNextRun("Now!");
@@ -88,14 +104,15 @@ export const useScheduler = (
     } else {
       setTimeUntilNextRun(`${diffSeconds}s`);
     }
-  }, [nextRun]);
+  }, []);
 
   // ============================================================
   // RUN THE AUTO-ALERT
   // ============================================================
   const runAutoAlert = useCallback(async (): Promise<void> => {
-    if (isRunning || !isMountedRef.current) return;
+    if (isRunningRef.current || !isMountedRef.current) return;
 
+    isRunningRef.current = true;
     setIsRunning(true);
     const startTime = new Date();
     
@@ -111,6 +128,7 @@ export const useScheduler = (
         // Schedule next run: 6 hours from now
         const next = new Date(now);
         next.setHours(now.getHours() + 6);
+        nextRunRef.current = next;
         setNextRun(next);
         
         console.log(`✅ Auto-alert completed. Next run: ${next.toLocaleString()}`);
@@ -121,46 +139,52 @@ export const useScheduler = (
       if (isMountedRef.current) {
         const retry = new Date();
         retry.setHours(retry.getHours() + 1);
+        nextRunRef.current = retry;
         setNextRun(retry);
       }
     } finally {
       if (isMountedRef.current) {
+        isRunningRef.current = false;
         setIsRunning(false);
       }
     }
-  }, [isRunning]);
+  }, []);
 
   // ============================================================
   // CHECK AND RUN IF SCHEDULED
   // ============================================================
   const checkAndRun = useCallback(async (): Promise<void> => {
-    if (!isActive || !isMountedRef.current || isRunning) return;
+    if (!isActiveRef.current || !isMountedRef.current || isRunningRef.current) return;
 
     const now = new Date();
+    const next = nextRunRef.current;
     
     // If no next run scheduled, set it up
-    if (!nextRun) {
-      const next = getNextScheduledTime();
-      setNextRun(next);
-      console.log(`📅 First schedule set: ${next.toLocaleString()}`);
+    if (!next) {
+      const scheduled = getNextScheduledTime();
+      nextRunRef.current = scheduled;
+      setNextRun(scheduled);
+      console.log(`📅 First schedule set: ${scheduled.toLocaleString()}`);
       return;
     }
 
     // Check if it's time to run
-    if (now >= nextRun) {
+    if (now >= next) {
       console.log(`⏰ Time to run auto-alert!`);
       await runAutoAlert();
     }
-  }, [isActive, nextRun, isRunning, getNextScheduledTime, runAutoAlert]);
+  }, [getNextScheduledTime, runAutoAlert]);
 
   // ============================================================
   // START / STOP SCHEDULER
   // ============================================================
   const startScheduler = useCallback(() => {
     if (!isMountedRef.current) return;
+    isActiveRef.current = true;
     setIsActive(true);
-    if (!nextRun) {
+    if (!nextRunRef.current) {
       const next = getNextScheduledTime();
+      nextRunRef.current = next;
       setNextRun(next);
     }
     console.log('▶️ Scheduler started');
@@ -168,6 +192,7 @@ export const useScheduler = (
 
   const stopScheduler = useCallback(() => {
     if (!isMountedRef.current) return;
+    isActiveRef.current = false;
     setIsActive(false);
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -186,6 +211,7 @@ export const useScheduler = (
     if (isMountedRef.current) {
       const next = new Date();
       next.setHours(next.getHours() + 6);
+      nextRunRef.current = next;
       setNextRun(next);
     }
   }, [runAutoAlert]);
@@ -198,12 +224,13 @@ export const useScheduler = (
     
     // Initial setup: schedule first run 6 hours from now
     const initialNext = getNextScheduledTime();
+    nextRunRef.current = initialNext;
     setNextRun(initialNext);
     console.log(`📅 Initial schedule: ${initialNext.toLocaleString()}`);
 
     // Check every minute
     intervalRef.current = setInterval(() => {
-      checkAndRun();
+      void checkAndRun();
       updateCountdown();
     }, 60000); // Check every minute
 
@@ -223,7 +250,7 @@ export const useScheduler = (
         clearInterval(countdownInterval);
       }
     };
-  }, [checkAndRun, getNextScheduledTime, updateCountdown]);
+  }, []);
 
   return {
     isActive,

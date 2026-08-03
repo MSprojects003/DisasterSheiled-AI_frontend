@@ -4,7 +4,47 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+type NativeSelectProps = React.ComponentProps<"select">
+
+type SelectProps = NativeSelectProps & {
+  value?: string
+  defaultValue?: string
+  onValueChange?: (value: string) => void
+  onChange?: React.ChangeEventHandler<HTMLSelectElement>
+}
+
+function Select({ className, children, onChange, value, defaultValue, onValueChange, ...props }: SelectProps) {
+  if (onChange) {
+    return (
+      <select
+        {...props}
+        value={value}
+        defaultValue={defaultValue}
+        onChange={onChange}
+        className={cn(
+          "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+          className
+        )}
+      >
+        {children}
+      </select>
+    )
+  }
+
+  return (
+    <SelectPrimitive.Root
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={(nextValue) => {
+        const resolvedValue = Array.isArray(nextValue) ? nextValue[0] ?? "" : nextValue ?? ""
+        onValueChange?.(resolvedValue)
+      }}
+      {...props}
+    >
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

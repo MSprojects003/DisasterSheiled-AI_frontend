@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate, Outlet } from "react-router-dom"
-import { useAuthStore } from "@/store/authStore"
 import { AppLayout } from "@/components/custom/AppLayout"
 import { ProtectedRoute } from "@/components/custom/ProtectedRoute"
 

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 function Tabs({
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { value?: string; defaultValue?: string; onValueChange?: (value: string) => void }) {
   return (
     <div data-slot="tabs" className={cn("flex flex-col gap-2", className)} {...props} />
   )
@@ -30,7 +30,7 @@ function TabsTrigger({
   className,
   active,
   ...props
-}: React.ComponentProps<"button"> & { active?: boolean }) {
+}: React.ComponentProps<"button"> & { active?: boolean; value?: string }) {
   return (
     <button
       type="button"
@@ -49,7 +49,7 @@ function TabsTrigger({
 function TabsContent({
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { value?: string }) {
   return (
     <div
       data-slot="tabs-content"

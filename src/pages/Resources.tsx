@@ -884,77 +884,97 @@ export function ResourcesPage() {
           {/* ============================================================
               ALLOCATION PLAN TABLE
               ============================================================ */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Layers className="h-5 w-5 text-primary" />
-                Current Allocation Plan
-              </CardTitle>
-              <CardDescription>Resources allocated to each district based on priority.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {latestAllocation?.allocation_plan ? (
-                <div className="rounded-md border overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/50">
-                        <TableHead className="font-semibold">District</TableHead>
-                        <TableHead className="font-semibold">Priority</TableHead>
-                        <TableHead className="font-semibold">Risk Level</TableHead>
-                        <TableHead className="font-semibold">Allocated</TableHead>
-                        <TableHead className="text-right font-semibold">Total</TableHead>
-                        <TableHead className="font-semibold">Urgency</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {latestAllocation.allocation_plan.slice(0, 10).map((item: any, index: number) => (
-                        <TableRow key={index} className="hover:bg-muted/50">
-                          <TableCell className="font-medium flex items-center gap-1.5">
-                            <MapPin className="h-3 w-3 text-muted-foreground" />
-                            {item.district}
-                          </TableCell>
-                          <TableCell>{getTierBadge(item.priority_tier)}</TableCell>
-                          <TableCell>
-                            <Badge 
-                              variant={item.risk_level === 'Critical' ? 'destructive' : 
-                                      item.risk_level === 'High' ? 'default' : 'secondary'}
-                              className="text-xs"
-                            >
-                              {item.risk_level}
+          {/* ============================================================
+    ALLOCATION PLAN TABLE
+    ============================================================ */}
+<Card>
+  <CardHeader>
+    <CardTitle className="flex items-center gap-2 text-lg">
+      <Layers className="h-5 w-5 text-primary" />
+      Current Allocation Plan — {selectedDistrict}
+    </CardTitle>
+    <CardDescription>Recent resource allocations for {selectedDistrict}.</CardDescription>
+  </CardHeader>
+  <CardContent>
+    {(() => {
+      const districtHistory = history.filter(
+        (item: AllocationHistoryItem) => item.district === selectedDistrict
+      )
+
+      if (districtHistory.length === 0) {
+        return (
+          <div className="text-center py-8 text-muted-foreground">
+            <Layers className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />
+            <p>No allocation plan available for {selectedDistrict}</p>
+            <p className="text-sm">Run auto-allocation to generate a plan.</p>
+          </div>
+        )
+      }
+
+      return (
+        <div className="rounded-md border overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="font-semibold">Priority</TableHead>
+                <TableHead className="font-semibold">Risk Level</TableHead>
+                <TableHead className="font-semibold">Allocated</TableHead>
+                <TableHead className="text-right font-semibold">Total</TableHead>
+                <TableHead className="font-semibold">Urgency</TableHead>
+                <TableHead className="text-right font-semibold">Timestamp</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {districtHistory.slice(0, 10).map((item: AllocationHistoryItem, index: number) => (
+                <TableRow key={item.id ?? index} className="hover:bg-muted/50">
+                  <TableCell>
+                    {getTierBadge(item.allocation_plan?.priority_tier || "low")}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        item.risk_level === "Critical"
+                          ? "destructive"
+                          : item.risk_level === "High"
+                          ? "default"
+                          : "secondary"
+                      }
+                      className="text-xs"
+                    >
+                      {item.risk_level || "N/A"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {item.allocation_plan?.allocated_resources &&
+                        Object.entries(item.allocation_plan.allocated_resources)
+                          .filter(([, qty]) => (qty as number) > 0)
+                          .slice(0, 3)
+                          .map(([key, qty]) => (
+                            <Badge key={key} variant="outline" className="text-xs">
+                              {key.replace(/_/g, " ").slice(0, 8)}: {qty as number}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              {item.allocated_resources && Object.entries(item.allocated_resources)
-                                .filter(([, qty]) => qty > 0)
-                                .slice(0, 3)
-                                .map(([key, qty]) => (
-                                  <Badge key={key} variant="outline" className="text-xs">
-                                    {key.replace(/_/g, ' ').slice(0, 8)}: {qty}
-                                  </Badge>
-                                ))}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono font-semibold">
-                            {item.total_allocated}
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            {item.urgency?.split(' ').slice(0, 3).join(' ') || 'Monitor'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Layers className="h-8 w-8 mx-auto mb-2 text-muted-foreground/40" />
-                  <p>No allocation plan available</p>
-                  <p className="text-sm">Run auto-allocation to generate a plan.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                          ))}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right font-mono font-semibold">
+                    {item.allocation_plan?.total_allocated || 0}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {item.urgency?.split(" ").slice(0, 3).join(" ") || "Monitor"}
+                  </TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground">
+                    {new Date(item.created_at).toLocaleString()}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )
+    })()}
+  </CardContent>
+</Card>
         </TabsContent>
 
         {/* ============================================================

@@ -37,6 +37,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { AlertStatus } from "@/components/custom/AlertStatus"
+import type { SheltersResponse } from "@/types/shelter"
+import type { PredictAllResponse } from "@/types/risk"
 
 // ============================================================
 // TYPES
@@ -87,17 +89,19 @@ export function UserDashboard() {
   // QUERIES
   // ============================================================
 
-  const { data: riskData, isLoading: riskLoading, refetch: refetchRisk } = useQuery({
+  const { data: riskData, isLoading: riskLoading, refetch: refetchRisk } = useQuery<PredictAllResponse>({
     queryKey: ["user-risk-all"],
     queryFn: () => riskApi.predictAll(),
     refetchInterval: 30000,
     retry: 1,
   })
 
-  const { data: shelterData, isLoading: shelterLoading, refetch: refetchShelters } = useQuery({
+  const { data: shelterData, isLoading: shelterLoading, refetch: refetchShelters } = useQuery<SheltersResponse>({
     queryKey: ["user-shelters", userDistrict],
     queryFn: () => {
-      if (!userDistrict) return Promise.resolve({ shelters: [] })
+      if (!userDistrict) {
+        return Promise.resolve({ district: "Colombo", total_shelters: 0, shelters: [] } as SheltersResponse)
+      }
       return evacuationApi.getShelters(userDistrict)
     },
     enabled: !!userDistrict,
@@ -210,8 +214,16 @@ export function UserDashboard() {
 
   const getRiskLevel = (): RiskPrediction | null => {
     if (!userDistrict || !riskData?.predictions) return null
-    const found = riskData.predictions.find((r: any) => r.district === userDistrict)
-    return found?.prediction || null
+    const found = riskData.predictions.find((r) => r.district === userDistrict)
+
+    if (!found?.prediction) return null
+
+    return {
+      district: userDistrict,
+      risk_score: found.prediction.risk_score ?? 0,
+      risk_level: found.prediction.risk_level ?? "Low",
+      action_required: found.prediction.action_required ?? "Monitor situation",
+    }
   }
 
   const getRiskBadge = (level: string) => {
@@ -254,7 +266,7 @@ export function UserDashboard() {
             HEADER
             ============================================================ */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-            <AlertStatus />
+            
           <div>
             <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
               <Shield className="h-8 w-8 text-red-500" />

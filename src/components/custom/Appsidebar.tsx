@@ -11,11 +11,11 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -24,14 +24,15 @@ import {
 import {
   Home,
   LineChart,
-  MessageSquare,
   Settings,
   LogOut,
   User,
   Shield,
   Bot,
-  Menu,
 } from 'lucide-react';
+import { useTheme } from '@/components/theme-provider';
+import whiteLogo from '@/assets/logo/white_logo.png';
+import blackLogo from '@/assets/logo/black_logo.png';
 import {type ReactNode } from 'react';
 
 // Types
@@ -59,10 +60,19 @@ const SidebarComponent: React.FC<SidebarComponentProps> = ({
   children,
   user = { name: 'John Doe', email: 'john@example.com' },
   onSignOut,
-  logoText = 'RiskAI',
-  logoSubtext = 'Predictive Analytics',
 }) => {
   const location = useLocation();
+  const { theme } = useTheme();
+
+  const resolvedTheme =
+    theme === 'system'
+      ? typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme
+
+  const logoSrc = resolvedTheme === 'dark' ? whiteLogo : blackLogo;
 
   const navigationItems: NavigationItem[] = [
     {
@@ -115,12 +125,11 @@ const SidebarComponent: React.FC<SidebarComponentProps> = ({
           {/* Header with Logo */}
           <SidebarHeader className="border-b px-6 py-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Shield className="h-5 w-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-none bg-transparent">
+                <img src={logoSrc} alt="Disaster Shield AI logo" className="h-8 w-auto" />
               </div>
               <div className="flex flex-col">
-                <span className="text-lg font-semibold">{logoText}</span>
-                <span className="text-xs text-muted-foreground">{logoSubtext}</span>
+                 
               </div>
             </div>
           </SidebarHeader>
@@ -133,17 +142,17 @@ const SidebarComponent: React.FC<SidebarComponentProps> = ({
   return (
     <SidebarMenuItem key={item.href}>
       <SidebarMenuButton
-        asChild
+        render={
+          <Link to={item.href} className="flex w-full items-center gap-3" />
+        }
         className={`w-full ${
           isActive
             ? "bg-primary text-primary-foreground hover:bg-primary/90"
             : "hover:bg-accent"
         }`}
       >
-        <Link to={item.href} className="flex w-full items-center gap-3">
-          <item.icon className="size-4 shrink-0" />
-          <span className="truncate">{item.title}</span>
-        </Link>
+        <item.icon className="size-4 shrink-0" />
+        <span className="truncate">{item.title}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
@@ -168,16 +177,20 @@ const SidebarComponent: React.FC<SidebarComponentProps> = ({
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-56">
-                  <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Profile</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>Settings</span>
-                  </DropdownMenuItem>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile" className="flex w-full items-center gap-2">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Settings</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="text-red-600">
                     <LogOut className="mr-2 h-4 w-4" />

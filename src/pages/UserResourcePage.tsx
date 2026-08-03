@@ -45,6 +45,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { geocodeShelters, calculateDistance } from "@/services/geocoding"
+import type { EvacuationPlan, SheltersResponse, Shelter as ShelterType } from "@/types/shelter"
+import type { PredictAllResponse } from "@/types/risk"
 import "leaflet/dist/leaflet.css"
 
 // ============================================================
@@ -63,25 +65,6 @@ interface RoutePoint {
   lon: number
 }
 
-interface Shelter {
-  id: string
-  name: string
-  district: string
-  address: string
-  lat: number
-  lon: number
-  capacity: number
-  available: number
-  current_occupancy: number
-  status: string
-  contact: string
-  facilities: string[]
-  distance_km: number
-  is_verified: boolean
-  source: string
-  type?: string
-  available_capacity?: number
-}
 
 interface RiskPrediction {
   district: string
@@ -105,7 +88,7 @@ function MapResizer() {
 // ============================================================
 // NORMALIZE SHELTER DATA
 // ============================================================
-function normalizeShelter(raw: any): Shelter {
+function normalizeShelter(raw: any): ShelterType {
   const capacity = raw.capacity ?? 0
   const hasOccupancy = typeof raw.current_occupancy === "number"
   const hasAvailable = typeof raw.available === "number"
@@ -128,7 +111,7 @@ function normalizeShelter(raw: any): Shelter {
     distance_km: 0,
     type: raw.type || "Evacuation Center",
     available_capacity: raw.available_capacity ?? raw.available ?? 0
-  } as Shelter
+  } as ShelterType
 }
 
 // ============================================================
@@ -146,8 +129,8 @@ export function UserResourcesPage() {
   const [isDetectingLocation, setIsDetectingLocation] = useState(false)
   const [notificationsEnabled, setNotificationsEnabled] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [shelters, setShelters] = useState<Shelter[]>([])
-  const [geocodedShelters, setGeocodedShelters] = useState<Shelter[]>([])
+  const [shelters, setShelters] = useState<ShelterType[]>([])
+  const [geocodedShelters, setGeocodedShelters] = useState<ShelterType[]>([])
   const [isGeocoding, setIsGeocoding] = useState(false)
   const [mapKey, setMapKey] = useState(0)
   const [evacuationRoute, setEvacuationRoute] = useState<RoutePoint[]>([])
@@ -172,7 +155,7 @@ export function UserResourcesPage() {
     data: riskData,
     isLoading: isRiskLoading,
     refetch: refetchRisk
-  } = useQuery({
+  } = useQuery<PredictAllResponse>({
     queryKey: ["risk-all"],
     queryFn: () => riskApi.predictAll(),
     refetchInterval: 30000,
@@ -186,11 +169,16 @@ export function UserResourcesPage() {
     data: evacData,
     isLoading: isEvacLoading,
     refetch: refetchEvac
-  } = useQuery({
+  } = useQuery<EvacuationPlan>({
     queryKey: ["evac-plan", userDistrict],
     queryFn: () => {
       if (!userDistrict) {
-        return Promise.resolve({ nearest_shelter: null, route: { waypoints: [] }, road_conditions: [] })
+        return Promise.resolve({
+          district: "Colombo",
+          risk_level: "Low",
+          route: { distance_km: 0, duration_minutes: 0, waypoints: [] },
+          road_conditions: [],
+        } as EvacuationPlan)
       }
       return evacuationApi.plan(userDistrict)
     },
@@ -205,11 +193,11 @@ export function UserResourcesPage() {
     data: shelterData,
     isLoading: isShelterLoading,
     refetch: refetchShelters
-  } = useQuery({
+  } = useQuery<SheltersResponse>({
     queryKey: ["shelters", userDistrict],
     queryFn: () => {
       if (!userDistrict) {
-        return Promise.resolve({ shelters: [] })
+        return Promise.resolve({ district: "Colombo", total_shelters: 0, shelters: [] } as SheltersResponse)
       }
       return evacuationApi.getShelters(userDistrict)
     },
